@@ -6,16 +6,17 @@ import { analyzeBatch, BATCH_HEADERS } from "../lib/batch";
 import { PRODUCTS } from "../lib/products";
 import { generateSurveys } from "../lib/surveys";
 
-test("la plantilla Excel tiene las 43 columnas correctas y empieza con el DNI", async () => {
+test("la plantilla Excel empieza con el día y el DNI de la entrevista", async () => {
   const template = await readFile(new URL("../public/plantilla-abastecimiento-piura.xlsx", import.meta.url));
   assert.deepEqual(await readSheet(template, 1), [BATCH_HEADERS]);
-  assert.equal(BATCH_HEADERS.length, 43);
-  assert.equal(BATCH_HEADERS[0], "dni entrevista");
+  assert.equal(BATCH_HEADERS.length, 44);
+  assert.deepEqual(BATCH_HEADERS.slice(0, 2), ["dia entrevista", "dni entrevista"]);
 });
 
 test("evalúa una hoja completa y concilia los totales por distrito", () => {
   const rows = generateSurveys();
   const entries = rows.map((row, index) => [
+    row.date,
     String(index + 1).padStart(8, "0"),
     row.province,
     row.district,
@@ -23,6 +24,8 @@ test("evalúa una hoja completa y concilia los totales por distrito", () => {
   ]);
   const result = analyzeBatch([BATCH_HEADERS, ...entries]);
   assert.equal(result.total, 800);
+  assert.equal(result.firstDate, "2026-12-01");
+  assert.equal(result.lastDate, "2026-12-05");
   assert.equal(result.critical, rows.filter((row) => !row.meetsMinimum).length);
   assert.equal(result.districts.length, 65);
   assert.equal(result.districts.reduce((sum, district) => sum + district.critical, 0), result.critical);
@@ -30,14 +33,16 @@ test("evalúa una hoja completa y concilia los totales por distrito", () => {
   assert.equal(result.priorities.length, 5);
 });
 
-test("admite el DNI como texto o número de ocho dígitos y señala la fila inválida", () => {
+test("admite fechas de Excel y de texto, y señala la fila inválida", () => {
   const responses = PRODUCTS.map((_, index) => index < 9 ? "Sí" : "No");
   const location = ["Talara", "Máncora"];
-  assert.equal(analyzeBatch([BATCH_HEADERS, ["01234567", ...location, ...responses]]).critical, 1);
-  assert.equal(analyzeBatch([BATCH_HEADERS, [12345678, ...location, ...responses]]).total, 1);
-  assert.throws(() => analyzeBatch([BATCH_HEADERS, [], ["1234567", ...location, ...responses]]), /Fila 3.*dni entrevista/);
-  assert.throws(() => analyzeBatch([BATCH_HEADERS, ["", ...location, ...responses]]), /Fila 2.*dni entrevista/);
-  assert.throws(() => analyzeBatch([BATCH_HEADERS, ["01234567", ...location, "desconocido", ...responses.slice(1)]]), /Fila 2.*Arroz/);
-  assert.throws(() => analyzeBatch([BATCH_HEADERS.slice(1)]), /dni entrevista/);
+  assert.equal(analyzeBatch([BATCH_HEADERS, ["5/12/2026", "01234567", ...location, ...responses]]).firstDate, "2026-12-05");
+  assert.equal(analyzeBatch([BATCH_HEADERS, [new Date("2026-12-04"), 12345678, ...location, ...responses]]).firstDate, "2026-12-04");
+  assert.throws(() => analyzeBatch([BATCH_HEADERS, ["31/02/2026", "01234567", ...location, ...responses]]), /Fila 2.*dia entrevista/);
+  assert.throws(() => analyzeBatch([BATCH_HEADERS, ["", "01234567", ...location, ...responses]]), /Fila 2.*dia entrevista/);
+  assert.throws(() => analyzeBatch([BATCH_HEADERS, [], ["2026-12-05", "1234567", ...location, ...responses]]), /Fila 3.*dni entrevista/);
+  assert.throws(() => analyzeBatch([BATCH_HEADERS, ["2026-12-05", "", ...location, ...responses]]), /Fila 2.*dni entrevista/);
+  assert.throws(() => analyzeBatch([BATCH_HEADERS, ["2026-12-05", "01234567", ...location, "desconocido", ...responses.slice(1)]]), /Fila 2.*Arroz/);
+  assert.throws(() => analyzeBatch([BATCH_HEADERS.slice(1)]), /dia entrevista/);
   assert.throws(() => analyzeBatch([BATCH_HEADERS]), /al menos una encuesta/);
 });

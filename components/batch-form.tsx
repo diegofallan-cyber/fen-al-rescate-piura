@@ -6,6 +6,7 @@ import { analyzeBatch } from "../lib/batch";
 import { number, percent, percentage } from "../lib/metrics";
 
 const MAX_FILE_BYTES = 2_000_000;
+const interviewDateLabel = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "UTC" });
 
 async function readWorkbook(file: File) {
   try {
@@ -49,7 +50,7 @@ export function BatchForm() {
     <form className="panel evaluation-form" onSubmit={submit}>
       <div className="panel-heading"><div>
         <h2>Encuestas en Excel</h2>
-        <p>Completa una familia por fila en la primera hoja. Ingresa el DNI de ocho dígitos y marca Sí o No en cada producto.</p>
+        <p>Completa una familia por fila en la primera hoja. Ingresa la fecha de entrevista (DD/MM/AAAA), el DNI de ocho dígitos y marca Sí o No en cada producto.</p>
       </div></div>
       <div className="filter-field max-w-xl">
         <label htmlFor="batch-file">Archivo Excel .xlsx (hasta 2 MB)</label>
@@ -73,6 +74,9 @@ export function BatchForm() {
       <div className="panel-heading">
         <div><h2 id="batch-title">Resultado del lote</h2>
           <p role="status">{number(result.total)} {result.total === 1 ? "familia evaluada" : "familias evaluadas"} · {number(result.critical)} en estado crítico ({percentage(percent(result.critical, result.total))}) · {number(result.total - result.critical)} con el mínimo</p>
+          <p>Fecha de entrevista <time dateTime={result.firstDate}>{interviewDateLabel.format(new Date(result.firstDate))}</time>
+            {result.firstDate !== result.lastDate && <> al <time dateTime={result.lastDate}>{interviewDateLabel.format(new Date(result.lastDate))}</time></>}
+          </p>
         </div>
       </div>
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
