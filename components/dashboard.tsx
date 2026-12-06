@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Database, Download, Droplets, MapPin, SearchX } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, ClipboardCheck, Database, Download, Droplets, MapPin, SearchX } from "lucide-react";
 import { DailyChart, DeficitChart, TerritoryChart } from "./charts/survey-charts";
 import { DistrictTable } from "./district-table";
 import { DashboardFilters } from "./filters";
@@ -50,9 +51,14 @@ export function Dashboard({ surveys }: { surveys: Survey[] }) {
             <span><Database size={16} aria-hidden="true" /> Fuente: encuestas simuladas</span>
           </div>
         </div>
-        <button className="export-button" type="button" onClick={exportCsv} disabled={!rows.length}>
-          <Download size={18} aria-hidden="true" /> Exportar CSV
-        </button>
+        <div className="intro-actions">
+          <Link href="/evaluar" className="export-button">
+            <ClipboardCheck size={18} aria-hidden="true" /> Evaluar abastecimiento
+          </Link>
+          <button className="export-button secondary-action" type="button" onClick={exportCsv} disabled={!rows.length}>
+            <Download size={18} aria-hidden="true" /> Exportar CSV
+          </button>
+        </div>
       </div>
       <DashboardFilters filters={filters} onChange={setFilters} />
       <section aria-labelledby="overview-title">

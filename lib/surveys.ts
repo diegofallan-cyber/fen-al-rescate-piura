@@ -1,5 +1,5 @@
 import { DEPARTMENT, PIURA } from "../data/piura";
-import { MIN_PRODUCTS, PRODUCTS } from "./products";
+import { meetsProductMinimum, MIN_PRODUCTS, PRODUCTS } from "./products";
 
 export type Survey = {
   date: string;
@@ -55,7 +55,7 @@ export function generateSurveys(): Survey[] {
     return {
       date, department: DEPARTMENT, province, city, district,
       document: `SIM-${String(serial).padStart(6, "0")}`,
-      available, productCount, meetsMinimum: productCount >= MIN_PRODUCTS,
+      available, productCount, meetsMinimum: meetsProductMinimum(productCount),
     };
   }));
 }

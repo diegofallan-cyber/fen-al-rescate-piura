@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ClipboardCheck, Droplets } from "lucide-react";
+import { AvailabilityForm } from "../../components/availability-form";
+
+export const metadata: Metadata = { title: "Evaluar abastecimiento | FEN al Rescate – Piura" };
+
+export default function EvaluationPage() {
+  return <>
+    <header className="masthead">
+      <div className="shell masthead-inner">
+        <Link href="/" className="brand"><span className="brand-icon"><Droplets size={21} aria-hidden="true" /></span>FEN al Rescate</Link>
+        <Link href="/" className="text-sm font-semibold underline underline-offset-4">Volver al dashboard</Link>
+      </div>
+    </header>
+    <main className="shell dashboard evaluation">
+      <div className="intro">
+        <div>
+          <span className="tile-icon mb-3"><ClipboardCheck size={19} aria-hidden="true" /></span>
+          <h1>Evaluar abastecimiento</h1>
+          <p className="intro-subtitle">Selecciona el distrito y marca los productos que tiene la familia.</p>
+        </div>
+      </div>
+      <AvailabilityForm />
+    </main>
+  </>;
+}

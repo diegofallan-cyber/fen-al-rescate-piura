@@ -43,3 +43,16 @@ export const PRODUCTS = ([
 ] as const).map(([id, name, description, weight]) => ({ id, name, description, weight }));
 
 export const MIN_PRODUCTS = 10;
+
+export const meetsProductMinimum = (productCount: number) => productCount >= MIN_PRODUCTS;
+
+export function evaluateAvailability(available: ReadonlySet<string>) {
+  const missing = PRODUCTS.filter(({ id }) => !available.has(id));
+  const availableCount = PRODUCTS.length - missing.length;
+  return {
+    availableCount,
+    missing,
+    meetsMinimum: meetsProductMinimum(availableCount),
+    shortfall: Math.max(0, MIN_PRODUCTS - availableCount),
+  };
+}

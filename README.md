@@ -10,6 +10,10 @@ Dashboard de monitoreo del abastecimiento familiar ante El Niño costero. Usa Ne
 - El promedio diario divide las entrevistas filtradas entre los días seleccionados de la campaña, incluidos los días con cero resultados. El déficit de un producto cuenta cuántas familias de la selección carecen de él. Las barras apiladas calculan los porcentajes sobre los registros filtrados de cada territorio.
 - El CSV exporta únicamente la selección actual. Incluye la fecha, la ubicación, el identificador simulado, la cantidad disponible, el cumplimiento del mínimo y una columna por producto.
 
+## Evaluar el abastecimiento de una familia
+
+Desde el dashboard, abre **Evaluar abastecimiento** para elegir provincia y distrito, marcar los productos disponibles de una familia y ver su estado, su distancia al mínimo de 10 productos y la lista de insumos faltantes. La evaluación funciona en el navegador y mantiene los datos de la campaña como referencia histórica.
+
 ## Ejecutar y verificar
 
 Con Node.js 22 o superior:
