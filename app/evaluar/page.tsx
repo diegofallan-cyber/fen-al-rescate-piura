@@ -24,7 +24,7 @@ export default function EvaluationPage() {
         <div className="intro-actions">
           <Link href="/evaluar/resumen" className="export-button secondary-action">Mis encuestas</Link>
           <Link href="/evaluar/lote" className="export-button secondary-action">
-            <Upload size={17} aria-hidden="true" /> Evaluar un lote CSV
+            <Upload size={17} aria-hidden="true" /> Evaluar un lote Excel
           </Link>
           <SignOut />
         </div>

@@ -4,19 +4,16 @@ import { useState, type FormEvent } from "react";
 import { Download, Upload } from "lucide-react";
 import { analyzeBatch } from "../lib/batch";
 import { number, percent, percentage } from "../lib/metrics";
-import { PRODUCTS } from "../lib/products";
 
 const MAX_FILE_BYTES = 2_000_000;
 
-function downloadTemplate() {
-  const header = ["Provincia", "Distrito", ...PRODUCTS.map(({ name }) => name)]
-    .map((name) => '"' + name.replaceAll('"', '""') + '"').join(",");
-  const url = URL.createObjectURL(new Blob(["\uFEFF", header, "\r\n"], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "plantilla-abastecimiento-piura.csv";
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+async function readWorkbook(file: File) {
+  try {
+    const { readSheet } = await import("read-excel-file/browser");
+    return await readSheet(file, 1);
+  } catch {
+    throw new Error("No se pudo leer la primera hoja. Comprueba que el archivo sea un Excel .xlsx válido.");
+  }
 }
 
 export function BatchForm() {
@@ -30,13 +27,17 @@ export function BatchForm() {
     if (!file || pending) return;
     setError("");
     setResult(null);
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      setError("Selecciona un archivo de Excel con extensión .xlsx.");
+      return;
+    }
     if (file.size > MAX_FILE_BYTES) {
       setError("El archivo supera el límite de 2 MB.");
       return;
     }
     setPending(true);
     try {
-      setResult(analyzeBatch(await file.text()));
+      setResult(analyzeBatch(await readWorkbook(file)));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "No se pudo leer el archivo.");
     } finally {
@@ -47,12 +48,12 @@ export function BatchForm() {
   return <>
     <form className="panel evaluation-form" onSubmit={submit}>
       <div className="panel-heading"><div>
-        <h2>Encuestas en CSV</h2>
-        <p>Usa una exportación del dashboard o añade una familia por fila en la plantilla. Marca Sí o No en cada producto.</p>
+        <h2>Encuestas en Excel</h2>
+        <p>Completa una familia por fila en la primera hoja. Ingresa el DNI de ocho dígitos y marca Sí o No en cada producto.</p>
       </div></div>
       <div className="filter-field max-w-xl">
-        <label htmlFor="batch-file">Archivo CSV (hasta 2 MB)</label>
-        <input id="batch-file" type="file" accept=".csv,text/csv" required disabled={pending} onChange={(event) => {
+        <label htmlFor="batch-file">Archivo Excel .xlsx (hasta 2 MB)</label>
+        <input id="batch-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={pending} onChange={(event) => {
           setFile(event.target.files?.[0] ?? null);
           setResult(null);
           setError("");
@@ -62,9 +63,9 @@ export function BatchForm() {
         <button className="export-button" type="submit" disabled={pending}>
           <Upload size={17} aria-hidden="true" />{pending ? "Evaluando…" : "Evaluar archivo"}
         </button>
-        <button className="reset-button" type="button" onClick={downloadTemplate}>
-          <Download size={17} aria-hidden="true" /> Descargar plantilla
-        </button>
+        <a className="reset-button" href="/plantilla-abastecimiento-piura.xlsx" download>
+          <Download size={17} aria-hidden="true" /> Descargar plantilla de Excel
+        </a>
       </div>
       {error && <p role="alert" className="mt-4 text-sm font-semibold text-[#a93627]">{error}</p>}
     </form>
