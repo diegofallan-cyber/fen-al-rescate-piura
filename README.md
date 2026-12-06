@@ -12,7 +12,9 @@ Dashboard de monitoreo del abastecimiento familiar ante El Niño costero. Usa Ne
 
 ## Evaluar el abastecimiento de una familia
 
-Desde el dashboard, abre **Evaluar abastecimiento** para elegir provincia y distrito, marcar los productos disponibles de una familia y ver su estado, su distancia al mínimo de 10 productos y la lista de insumos faltantes. La evaluación funciona en el navegador y mantiene los datos de la campaña como referencia histórica.
+Desde el dashboard, abre **Evaluar abastecimiento**. Ingresa cualquier DNI de ocho dígitos con la contraseña de demostración `111111`. Selecciona la provincia y el distrito, marca los productos disponibles y pulsa **Registrar encuesta**. La aplicación abre **Mis encuestas** con el total del encuestador, el desglose por provincia y el resultado del último registro.
+
+Los encuestadores simulados `00000001` a `00000008` tienen 100 encuestas cada uno. El CSV histórico incluye su identificador. Los registros nuevos se guardan por DNI en el navegador y se suman al historial de ese encuestador. Para las pruebas, usa DNI ficticios.
 
 En **Evaluar un lote CSV**, carga una exportación del dashboard o usa la plantilla incluida. Las filas deben indicar provincia, distrito y Sí o No para cada producto. El informe calcula el estado de cada familia, consolida los resultados por distrito y muestra los cinco productos más ausentes entre las familias críticas. El archivo se procesa localmente.
 

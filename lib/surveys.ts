@@ -8,6 +8,7 @@ export type Survey = {
   city: string;
   district: string;
   document: string;
+  surveyorDni: string;
   available: string[];
   productCount: number;
   meetsMinimum: boolean;
@@ -55,6 +56,7 @@ export function generateSurveys(): Survey[] {
     return {
       date, department: DEPARTMENT, province, city, district,
       document: `SIM-${String(serial).padStart(6, "0")}`,
+      surveyorDni: String((serial - 1) % 8 + 1).padStart(8, "0"),
       available, productCount, meetsMinimum: meetsProductMinimum(productCount),
     };
   }));
