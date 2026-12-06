@@ -14,6 +14,8 @@ Dashboard de monitoreo del abastecimiento familiar ante El Niño costero. Usa Ne
 
 Desde el dashboard, abre **Evaluar abastecimiento** para elegir provincia y distrito, marcar los productos disponibles de una familia y ver su estado, su distancia al mínimo de 10 productos y la lista de insumos faltantes. La evaluación funciona en el navegador y mantiene los datos de la campaña como referencia histórica.
 
+En **Evaluar un lote CSV**, carga una exportación del dashboard o usa la plantilla incluida. Las filas deben indicar provincia, distrito y Sí o No para cada producto. El informe calcula el estado de cada familia, consolida los resultados por distrito y muestra los cinco productos más ausentes entre las familias críticas. El archivo se procesa localmente.
+
 ## Ejecutar y verificar
 
 Con Node.js 22 o superior:
