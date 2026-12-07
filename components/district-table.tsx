@@ -1,6 +1,7 @@
-import { number, percentage, shortDate, type topDistricts } from "../lib/metrics";
+import { number, percentage, shortDate, spansYears, type topDistricts } from "../lib/metrics";
 
 export function DistrictTable({ data, dates }: { data: ReturnType<typeof topDistricts>; dates: readonly string[] }) {
+  const withYear = spansYears(dates);
   return <section aria-labelledby="district-title" className="panel chart-panel xl:col-span-2">
     <div className="panel-heading">
       <div><h2 id="district-title">Top 10 distritos prioritarios</h2>
@@ -17,7 +18,7 @@ export function DistrictTable({ data, dates }: { data: ReturnType<typeof topDist
             <th scope="col" rowSpan={2}>% crítico</th>
             <th scope="col" rowSpan={2}>Principal faltante</th>
           </tr>
-          <tr>{dates.map((date) => <th key={date} scope="col">{shortDate(date)}</th>)}</tr>
+          <tr>{dates.map((date) => <th key={date} scope="col">{shortDate(date, withYear)}</th>)}</tr>
         </thead>
         <tbody>{data.map((area) => <tr key={area.key}>
           <th scope="row">{area.district}<span>{area.province}</span></th>

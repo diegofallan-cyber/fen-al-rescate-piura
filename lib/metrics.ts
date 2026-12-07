@@ -22,9 +22,10 @@ export const percent = (count: number, total: number) => total ? count / total *
 export const number = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 0 }).format;
 export const decimal = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 }).format;
 export const percentage = (value: number) => decimal(value) + " %";
-export const shortDate = (date: string) => date.slice(8, 10) + "/" + date.slice(5, 7);
+export const shortDate = (date: string, withYear = false) =>
+  date.slice(8, 10) + "/" + date.slice(5, 7) + (withYear ? "/" + date.slice(0, 4) : "");
 const chartDate = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", timeZone: "UTC" });
-const dateLabel = (date: string) => chartDate.format(new Date(date));
+export const spansYears = (dates: readonly string[]) => dates[0]?.slice(0, 4) !== dates.at(-1)?.slice(0, 4);
 
 export function filterSurveys(rows: readonly Survey[], filters: Filters) {
   return rows.filter((row) =>
@@ -38,12 +39,19 @@ export function filterSurveys(rows: readonly Survey[], filters: Filters) {
   );
 }
 
-export function selectedDates(start: string, end: string) {
-  return SURVEY_DATES.filter((date) => (!start || date >= start) && (!end || date <= end));
+export function surveyDates(rows: readonly Survey[]) {
+  return [...new Set([...SURVEY_DATES, ...rows.map(({ date }) => date)])].sort();
+}
+
+export function selectedDates(start: string, end: string, dates: readonly string[] = SURVEY_DATES) {
+  return dates.filter((date) => (!start || date >= start) && (!end || date <= end));
 }
 
 export function dailyTotals(rows: readonly Survey[], dates: readonly string[]) {
-  const daily = new Map(dates.map((date) => [date, { date, label: dateLabel(date), total: 0, critical: 0 }]));
+  const withYear = spansYears(dates);
+  const daily = new Map(dates.map((date) => [date, {
+    date, label: withYear ? shortDate(date, true) : chartDate.format(new Date(date)), total: 0, critical: 0,
+  }]));
   for (const row of rows) {
     const day = daily.get(row.date);
     if (!day) continue;

@@ -9,6 +9,7 @@ export type Survey = {
   district: string;
   document: string;
   surveyorDni: string;
+  source: "simulada" | "formulario" | "excel";
   available: string[];
   productCount: number;
   meetsMinimum: boolean;
@@ -57,6 +58,7 @@ export function generateSurveys(): Survey[] {
       date, department: DEPARTMENT, province, city, district,
       document: `SIM-${String(serial).padStart(6, "0")}`,
       surveyorDni: String((serial - 1) % 8 + 1).padStart(8, "0"),
+      source: "simulada",
       available, productCount, meetsMinimum: meetsProductMinimum(productCount),
     };
   }));

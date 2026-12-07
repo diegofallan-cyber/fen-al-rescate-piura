@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Download, Upload } from "lucide-react";
 import { analyzeBatch, BatchValidationError } from "../lib/batch";
 import { number, percent, percentage } from "../lib/metrics";
+import { saveImportedSurveys } from "../lib/survey-storage";
+import { useSurveyor } from "./surveyor-session";
 
 const MAX_FILE_BYTES = 2_000_000;
 const interviewDateLabel = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "UTC" });
@@ -22,11 +25,12 @@ export function BatchForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [validation, setValidation] = useState<BatchValidationError | null>(null);
-  const [result, setResult] = useState<ReturnType<typeof analyzeBatch> | null>(null);
+  const [result, setResult] = useState<(ReturnType<typeof analyzeBatch> & { added: number; updated: number }) | null>(null);
+  const dni = useSurveyor();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || pending) return;
+    if (!file || !dni || pending) return;
     setError("");
     setValidation(null);
     setResult(null);
@@ -40,7 +44,13 @@ export function BatchForm() {
     }
     setPending(true);
     try {
-      setResult(analyzeBatch(await readWorkbook(file)));
+      const analysis = analyzeBatch(await readWorkbook(file));
+      try {
+        const saved = await saveImportedSurveys(dni, analysis.interviews);
+        setResult({ ...analysis, ...saved });
+      } catch {
+        setError("No se pudo guardar el lote. Comprueba que el navegador permite guardar datos y tiene espacio disponible.");
+      }
     } catch (failure) {
       if (failure instanceof BatchValidationError) {
         setValidation(failure);
@@ -69,7 +79,7 @@ export function BatchForm() {
       </div>
       <div className="evaluation-actions">
         <button className="export-button" type="submit" disabled={pending}>
-          <Upload size={17} aria-hidden="true" />{pending ? "Evaluando…" : "Evaluar archivo"}
+          <Upload size={17} aria-hidden="true" />{pending ? "Procesando…" : "Registrar y evaluar archivo"}
         </button>
         <a className="reset-button" href="/plantilla-abastecimiento-piura.xlsx" download>
           <Download size={17} aria-hidden="true" /> Descargar plantilla de Excel
@@ -91,7 +101,9 @@ export function BatchForm() {
           <p>Fecha de entrevista <time dateTime={result.firstDate}>{interviewDateLabel.format(new Date(result.firstDate))}</time>
             {result.firstDate !== result.lastDate && <> al <time dateTime={result.lastDate}>{interviewDateLabel.format(new Date(result.lastDate))}</time></>}
           </p>
+          <p>{number(result.added)} {result.added === 1 ? "encuesta nueva" : "encuestas nuevas"} · {number(result.updated)} {result.updated === 1 ? "actualizada" : "actualizadas"} en el dashboard</p>
         </div>
+        <Link href="/" className="reset-button">Ver dashboard actualizado</Link>
       </div>
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div>

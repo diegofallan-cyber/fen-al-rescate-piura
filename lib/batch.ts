@@ -1,5 +1,6 @@
 import { districtKey, PIURA } from "../data/piura";
 import { evaluateAvailability, PRODUCTS } from "./products";
+import type { ImportedSurvey } from "./survey-storage";
 import { validDni } from "./surveyors";
 
 export const BATCH_HEADERS = ["dia entrevista", "dni entrevista", "Provincia", "Distrito", ...PRODUCTS.map(({ name }) => name)];
@@ -86,6 +87,8 @@ export function analyzeBatch([header = [], ...rows]: readonly (readonly unknown[
 
   const territories = new Map<string, { province: string; district: string; total: number; critical: number }>();
   const deficits = new Map<string, number>();
+  const interviews: ImportedSurvey[] = [];
+  const interviewKeys = new Set<string>();
   let critical = 0;
   rows.forEach((row, index) => {
     if (row.every(isBlank)) return;
@@ -98,7 +101,8 @@ export function analyzeBatch([header = [], ...rows]: readonly (readonly unknown[
       report(`Fila ${rowNumber}, columna ${columnLetter(position(name))} («${name}»): ${message}`);
     const date = interviewDate(cell("dia entrevista"));
     if (!date) invalid("dia entrevista", "ingresa una fecha válida en formato DD/MM/AAAA.");
-    if (!validDni(value("dni entrevista"))) {
+    const document = value("dni entrevista");
+    if (!validDni(document)) {
       invalid("dni entrevista", "ingresa ocho dígitos. Usa texto para conservar los ceros iniciales.");
     }
     const province = value("Provincia");
@@ -117,6 +121,13 @@ export function analyzeBatch([header = [], ...rows]: readonly (readonly unknown[
       else if (answer !== "no") invalid(name, "escribe Sí o No.");
     }
     if (issueCount !== previousIssueCount) return;
+    const interviewKey = `${date}:${document}`;
+    if (interviewKeys.has(interviewKey)) {
+      invalid("dni entrevista", "el mismo DNI ya aparece con esta fecha. Conserva una sola fila por entrevista.");
+      return;
+    }
+    interviewKeys.add(interviewKey);
+    interviews.push({ date, document, province, district, available: [...available] });
     const result = evaluateAvailability(available);
     const territory = territories.get(key) ?? { province, district, total: 0, critical: 0 };
     territory.total += 1;
@@ -138,5 +149,5 @@ export function analyzeBatch([header = [], ...rows]: readonly (readonly unknown[
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "es"))
     .slice(0, 5);
   const districts = [...territories.values()].sort((a, b) => b.critical - a.critical || a.district.localeCompare(b.district, "es"));
-  return { total, critical, priorities, districts, firstDate, lastDate };
+  return { total, critical, priorities, districts, firstDate, lastDate, interviews };
 }

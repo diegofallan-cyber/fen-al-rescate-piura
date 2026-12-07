@@ -31,6 +31,13 @@ test("evalúa una hoja completa y concilia los totales por distrito", () => {
   assert.equal(result.districts.reduce((sum, district) => sum + district.critical, 0), result.critical);
   assert.ok(result.priorities.every(({ count }) => count <= result.critical));
   assert.equal(result.priorities.length, 5);
+  assert.equal(result.interviews[0].document, "00000001");
+  assert.equal(result.interviews[0].date, rows[0].date);
+});
+
+test("un lote rechaza dos filas con el mismo DNI y día", () => {
+  const record = ["2026-12-05", "01234567", "Talara", "Máncora", ...PRODUCTS.map(() => "Sí")];
+  assert.throws(() => analyzeBatch([BATCH_HEADERS, record, record]), /Fila 3.*mismo DNI/);
 });
 
 test("admite fechas de Excel y de texto, y señala la fila inválida", () => {

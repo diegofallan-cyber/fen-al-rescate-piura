@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { districtKey } from "../data/piura";
 import { surveysToCsv } from "../lib/csv";
-import { dailyTotals, DEFAULT_FILTERS, filterSurveys, productDeficits, selectedDates, summary, territoryTotals, topDistricts } from "../lib/metrics";
+import { dailyTotals, DEFAULT_FILTERS, filterSurveys, productDeficits, selectedDates, summary, surveyDates, territoryTotals, topDistricts } from "../lib/metrics";
 import { generateSurveys, SURVEY_DATES, type Survey } from "../lib/surveys";
 
 const rows = generateSurveys();
@@ -75,4 +75,18 @@ test("el CSV cita los campos y exporta únicamente las filas seleccionadas", () 
   assert.match(csv, new RegExp(sample.document));
   assert.ok(!csv.includes(rows[1].document));
   assert.equal(csv.trimEnd().split("\r\n").length, 2);
+});
+
+test("las encuestas de cada fuente se incluyen fuera de las fechas de simulación", () => {
+  const manual: Survey = { ...rows[0], date: "2026-12-06", source: "formulario" };
+  const imported: Survey = { ...rows[0], date: "2025-12-01", document: "01234567", source: "excel" };
+  const complete = [...rows, manual, imported];
+  const dates = surveyDates(complete);
+  assert.deepEqual(dates, ["2025-12-01", ...SURVEY_DATES, "2026-12-06"]);
+  const selected = selectedDates("2025-12-01", "2025-12-01", dates);
+  const filtered = filterSurveys(complete, { ...DEFAULT_FILTERS, start: selected[0], end: selected[0] });
+  assert.deepEqual(filtered, [imported]);
+  assert.equal(dailyTotals(complete, dates)[0].label, "01/12/2025");
+  assert.equal(summary(complete, dates).total, 802);
+  assert.match(surveysToCsv(filtered), /"01234567".*"excel"/);
 });
