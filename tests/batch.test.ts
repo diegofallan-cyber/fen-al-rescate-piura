@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { readSheet } from "read-excel-file/node";
-import { analyzeBatch, BATCH_HEADERS } from "../lib/batch";
+import { analyzeBatch, BATCH_HEADERS, BatchValidationError } from "../lib/batch";
 import { PRODUCTS } from "../lib/products";
 import { generateSurveys } from "../lib/surveys";
 
@@ -45,4 +45,39 @@ test("admite fechas de Excel y de texto, y señala la fila inválida", () => {
   assert.throws(() => analyzeBatch([BATCH_HEADERS, ["2026-12-05", "01234567", ...location, "desconocido", ...responses.slice(1)]]), /Fila 2.*Arroz/);
   assert.throws(() => analyzeBatch([BATCH_HEADERS.slice(1)]), /dia entrevista/);
   assert.throws(() => analyzeBatch([BATCH_HEADERS]), /al menos una encuesta/);
+});
+
+test("identifica juntas las cabeceras cambiadas, ausentes, duplicadas y vacías", () => {
+  const headers = [...BATCH_HEADERS];
+  headers[0] = "Fecha";
+  headers[2] = "";
+  headers.push("DNI ENTREVISTA");
+  assert.throws(() => analyzeBatch([headers, [null, null, "Talara"]]), (error) => {
+    assert.ok(error instanceof BatchValidationError);
+    assert.equal(error.count, 5);
+    assert.match(error.issues.join("\n"), /Columna A .*«Fecha»/);
+    assert.match(error.issues.join("\n"), /Columna C .*cabecera vacía/);
+    assert.match(error.issues.join("\n"), /Columna AS .*está repetida/);
+    assert.match(error.issues.join("\n"), /Falta la cabecera «dia entrevista»/);
+    assert.match(error.issues.join("\n"), /Falta la cabecera «Provincia»/);
+    return true;
+  });
+});
+
+test("ubica cada respuesta inválida por fila y letra de columna", () => {
+  const answers = PRODUCTS.map(() => "Sí");
+  answers[0] = "Tal vez";
+  assert.throws(() => analyzeBatch([BATCH_HEADERS,
+    ["31/02/2026", "12345", "Talara", "Castilla", ...answers],
+    ["2026-12-05", "01234567", "Lima", "Máncora", ...PRODUCTS.map(() => "No")],
+  ]), (error) => {
+    assert.ok(error instanceof BatchValidationError);
+    assert.equal(error.count, 5);
+    assert.match(error.issues.join("\n"), /Fila 2, columna A \(«dia entrevista»\)/);
+    assert.match(error.issues.join("\n"), /Fila 2, columna B \(«dni entrevista»\)/);
+    assert.match(error.issues.join("\n"), /Fila 2, columna D \(«Distrito»\).*Talara/);
+    assert.match(error.issues.join("\n"), /Fila 2, columna E \(«Arroz»\).*Sí o No/);
+    assert.match(error.issues.join("\n"), /Fila 3, columna C \(«Provincia»\)/);
+    return true;
+  });
 });

@@ -4,6 +4,7 @@ import { validDni } from "./surveyors";
 
 export const BATCH_HEADERS = ["dia entrevista", "dni entrevista", "Provincia", "Distrito", ...PRODUCTS.map(({ name }) => name)];
 
+const provinces = new Set<string>(PIURA.map(({ province }) => province));
 const locations = new Set(PIURA.flatMap(({ province, districts }) =>
   districts.map((district) => districtKey(province, district))
 ));
@@ -13,6 +14,22 @@ function cellText(value: unknown) {
 }
 
 const normalizeHeader = (value: unknown) => cellText(value).toLocaleLowerCase("es");
+const expectedHeaders = new Set(BATCH_HEADERS.map(normalizeHeader));
+const isBlank = (value: unknown) => value == null || (typeof value === "string" && !value.trim());
+
+export class BatchValidationError extends Error {
+  constructor(readonly issues: readonly string[], readonly count: number) {
+    super(issues[0]);
+  }
+}
+
+function columnLetter(index: number) {
+  let letter = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letter = String.fromCharCode(65 + (n - 1) % 26) + letter;
+  }
+  return letter;
+}
 
 function interviewDate(value: unknown) {
   if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString().slice(0, 10) : "";
@@ -26,15 +43,43 @@ function interviewDate(value: unknown) {
 }
 
 export function analyzeBatch([header = [], ...rows]: readonly (readonly unknown[])[]) {
+  const issues: string[] = [];
+  let issueCount = 0;
+  function report(issue: string) {
+    issueCount += 1;
+    if (issues.length < 20) issues.push(issue);
+  }
+
   const columns = new Map<string, number>();
+  const namedPositions = new Set<number>();
   header.forEach((value, index) => {
     const name = normalizeHeader(value);
-    if (!name) return;
-    if (columns.has(name)) throw new Error("Excel contiene nombres de columna repetidos.");
-    columns.set(name, index);
+    if (isBlank(value)) return;
+    namedPositions.add(index);
+    const position = `Columna ${columnLetter(index)} (fila 1)`;
+    if (!expectedHeaders.has(name) || typeof value !== "string") {
+      report(`${position}: la cabecera ${name ? `«${cellText(value)}»` : "de esta celda"} no coincide con la plantilla. Corrige el nombre o elimina la columna sobrante.`);
+    } else if (columns.has(name)) {
+      report(`${position}: la cabecera «${cellText(value)}» está repetida. Conserva una sola columna con ese nombre.`);
+    } else {
+      columns.set(name, index);
+    }
   });
-  const missingColumn = BATCH_HEADERS.find((name) => !columns.has(normalizeHeader(name)));
-  if (missingColumn) throw new Error(`No se encontró la columna «${missingColumn}». Usa la plantilla de Excel.`);
+
+  const unnamedWithData = new Set<number>();
+  for (const row of rows) {
+    row.forEach((value, index) => {
+      if (!namedPositions.has(index) && !isBlank(value)) unnamedWithData.add(index);
+    });
+  }
+  for (const index of unnamedWithData) {
+    report(`Columna ${columnLetter(index)} (fila 1): hay datos debajo de una cabecera vacía. Completa el nombre según la plantilla o elimina la columna sobrante.`);
+  }
+  for (const name of BATCH_HEADERS) {
+    if (!columns.has(normalizeHeader(name))) report(`Falta la cabecera «${name}» en la fila 1. Cópiala de la plantilla.`);
+  }
+  if (issueCount) throw new BatchValidationError(issues, issueCount);
+
   let total = 0;
   let firstDate = "";
   let lastDate = "";
@@ -43,26 +88,35 @@ export function analyzeBatch([header = [], ...rows]: readonly (readonly unknown[
   const deficits = new Map<string, number>();
   let critical = 0;
   rows.forEach((row, index) => {
-    if (row.every((cell) => cell === null || cell === undefined || cell === "")) return;
+    if (row.every(isBlank)) return;
+    const previousIssueCount = issueCount;
     const rowNumber = index + 2;
-    const cell = (name: string) => row[columns.get(normalizeHeader(name))!];
+    const position = (name: string) => columns.get(normalizeHeader(name))!;
+    const cell = (name: string) => row[position(name)];
     const value = (name: string) => cellText(cell(name));
+    const invalid = (name: string, message: string) =>
+      report(`Fila ${rowNumber}, columna ${columnLetter(position(name))} («${name}»): ${message}`);
     const date = interviewDate(cell("dia entrevista"));
-    if (!date) throw new Error(`Fila ${rowNumber}: indica una fecha válida en «dia entrevista» con formato DD/MM/AAAA.`);
+    if (!date) invalid("dia entrevista", "ingresa una fecha válida en formato DD/MM/AAAA.");
     if (!validDni(value("dni entrevista"))) {
-      throw new Error(`Fila ${rowNumber}: «dni entrevista» debe contener ocho dígitos. Usa texto para conservar los ceros iniciales.`);
+      invalid("dni entrevista", "ingresa ocho dígitos. Usa texto para conservar los ceros iniciales.");
     }
     const province = value("Provincia");
     const district = value("Distrito");
     const key = districtKey(province, district);
-    if (!locations.has(key)) throw new Error(`Fila ${rowNumber}: ${district || "el distrito"} no corresponde a la provincia indicada.`);
+    if (!provinces.has(province)) {
+      invalid("Provincia", "ingresa el nombre de una provincia de Piura.");
+    } else if (!locations.has(key)) {
+      invalid("Distrito", `ingresa un distrito de ${province}.`);
+    }
 
     const available = new Set<string>();
     for (const { id, name } of PRODUCTS) {
       const answer = value(name).toLocaleLowerCase("es");
       if (answer === "sí" || answer === "si") available.add(id);
-      else if (answer !== "no") throw new Error(`Fila ${rowNumber}: indica Sí o No en «${name}».`);
+      else if (answer !== "no") invalid(name, "escribe Sí o No.");
     }
+    if (issueCount !== previousIssueCount) return;
     const result = evaluateAvailability(available);
     const territory = territories.get(key) ?? { province, district, total: 0, critical: 0 };
     territory.total += 1;
@@ -77,6 +131,7 @@ export function analyzeBatch([header = [], ...rows]: readonly (readonly unknown[
     territories.set(key, territory);
   });
 
+  if (issueCount) throw new BatchValidationError(issues, issueCount);
   if (!total) throw new Error("El archivo debe contener al menos una encuesta.");
   const priorities = PRODUCTS.map(({ id, name }) => ({ id, name, count: deficits.get(id) ?? 0 }))
     .filter(({ count }) => count > 0)

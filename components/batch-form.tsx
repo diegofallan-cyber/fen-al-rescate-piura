@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Download, Upload } from "lucide-react";
-import { analyzeBatch } from "../lib/batch";
+import { analyzeBatch, BatchValidationError } from "../lib/batch";
 import { number, percent, percentage } from "../lib/metrics";
 
 const MAX_FILE_BYTES = 2_000_000;
@@ -21,12 +21,14 @@ export function BatchForm() {
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [validation, setValidation] = useState<BatchValidationError | null>(null);
   const [result, setResult] = useState<ReturnType<typeof analyzeBatch> | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file || pending) return;
     setError("");
+    setValidation(null);
     setResult(null);
     if (!file.name.toLowerCase().endsWith(".xlsx")) {
       setError("Selecciona un archivo de Excel con extensión .xlsx.");
@@ -40,7 +42,11 @@ export function BatchForm() {
     try {
       setResult(analyzeBatch(await readWorkbook(file)));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "No se pudo leer el archivo.");
+      if (failure instanceof BatchValidationError) {
+        setValidation(failure);
+      } else {
+        setError(failure instanceof Error ? failure.message : "No se pudo leer el archivo.");
+      }
     } finally {
       setPending(false);
     }
@@ -49,8 +55,8 @@ export function BatchForm() {
   return <>
     <form className="panel evaluation-form" onSubmit={submit}>
       <div className="panel-heading"><div>
-        <h2>Encuestas en Excel</h2>
-        <p>Completa una familia por fila en la primera hoja. Ingresa la fecha de entrevista (DD/MM/AAAA), el DNI de ocho dígitos y marca Sí o No en cada producto.</p>
+        <h2>Cargar encuestas desde Excel</h2>
+        <p>Usa la plantilla .xlsx y conserva las cabeceras de la primera fila. Completa una familia por fila con la fecha (DD/MM/AAAA), el DNI de ocho dígitos y Sí o No para cada producto.</p>
       </div></div>
       <div className="filter-field max-w-xl">
         <label htmlFor="batch-file">Archivo Excel .xlsx (hasta 2 MB)</label>
@@ -58,6 +64,7 @@ export function BatchForm() {
           setFile(event.target.files?.[0] ?? null);
           setResult(null);
           setError("");
+          setValidation(null);
         }} />
       </div>
       <div className="evaluation-actions">
@@ -69,6 +76,13 @@ export function BatchForm() {
         </a>
       </div>
       {error && <p role="alert" className="mt-4 text-sm font-semibold text-[#a93627]">{error}</p>}
+      {validation && <div role="alert" className="mt-4 rounded-lg border border-[#efc7bd] bg-[#faeeeb] p-4 text-sm text-[#8d3025]">
+        <p className="font-bold">{number(validation.count)} {validation.count === 1 ? "error en el archivo Excel" : "errores en el archivo Excel"}</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          {validation.issues.map((issue) => <li key={issue} className="break-words">{issue}</li>)}
+        </ul>
+        {validation.count > validation.issues.length && <p className="mt-2">Se muestran los primeros {validation.issues.length} errores. Vuelve a cargar el archivo después de corregirlos.</p>}
+      </div>}
     </form>
     {result && <section className="mt-4 panel evaluation-form" aria-labelledby="batch-title">
       <div className="panel-heading">

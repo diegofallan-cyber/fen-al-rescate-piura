@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Droplets } from "lucide-react";
 import { BatchForm } from "../../../components/batch-form";
 
-export const metadata: Metadata = { title: "Evaluar un lote Excel | FEN al Rescate – Piura" };
+export const metadata: Metadata = { title: "Evaluar un lote de Excel | FEN al Rescate – Piura" };
 
 export default function BatchPage() {
   return <>
@@ -15,7 +15,7 @@ export default function BatchPage() {
     </header>
     <main className="shell dashboard evaluation">
       <div className="intro"><div>
-        <h1>Evaluar un lote Excel</h1>
+        <h1>Evaluar un lote de Excel</h1>
         <p className="intro-subtitle">Consulta qué distritos y productos requieren atención entre las familias del archivo.</p>
       </div></div>
       <BatchForm />

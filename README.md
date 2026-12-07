@@ -16,7 +16,7 @@ Desde el dashboard, abre **Evaluar abastecimiento**. Ingresa cualquier DNI de oc
 
 Los encuestadores simulados `00000001` a `00000008` tienen 100 encuestas cada uno. El CSV histórico incluye su identificador. Los registros nuevos se guardan por DNI en el navegador y se suman al historial de ese encuestador. Para las pruebas, usa DNI ficticios.
 
-En **Evaluar un lote Excel**, descarga la plantilla y carga un archivo `.xlsx`. Completa una familia por fila en la primera hoja, debajo de las cabeceras. Ingresa la fecha en `dia entrevista` (DD/MM/AAAA), el DNI de ocho dígitos del entrevistado en `dni entrevista`, la provincia, el distrito y Sí o No para cada producto. La columna de DNI usa formato de texto para conservar los ceros iniciales. El informe muestra el período de entrevistas, los casos por distrito y los cinco productos más ausentes entre las familias críticas. El archivo se procesa en el navegador.
+En **Evaluar un lote de Excel**, descarga la plantilla y carga un archivo `.xlsx`. Completa una familia por fila en la primera hoja, debajo de las cabeceras. Ingresa la fecha en `dia entrevista` (DD/MM/AAAA), el DNI de ocho dígitos del entrevistado en `dni entrevista`, la provincia, el distrito y Sí o No para cada producto. La columna de DNI usa formato de texto para conservar los ceros iniciales. Antes de generar el informe, la aplicación muestra las cabeceras que deben corregirse y la fila y letra de cada celda inválida. El informe muestra el período de entrevistas, los casos por distrito y los cinco productos más ausentes entre las familias críticas. El archivo se procesa en el navegador.
 
 ## Ejecutar y verificar
 
