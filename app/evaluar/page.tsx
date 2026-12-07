@@ -19,7 +19,7 @@ export default function EvaluationPage() {
         <div>
           <span className="tile-icon mb-3"><ClipboardCheck size={19} aria-hidden="true" /></span>
           <h1>Evaluar abastecimiento</h1>
-          <p className="intro-subtitle">Selecciona el distrito y marca los productos que tiene la familia.</p>
+          <p className="intro-subtitle">Ingresa el DNI del encuestado, selecciona el distrito y marca los productos que tiene la familia.</p>
         </div>
         <div className="intro-actions">
           <Link href="/evaluar/resumen" className="export-button secondary-action">Mis encuestas</Link>

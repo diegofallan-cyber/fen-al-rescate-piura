@@ -3,7 +3,7 @@ import { meetsProductMinimum } from "./products";
 import type { Survey } from "./surveys";
 
 type Household = Pick<Survey, "province" | "district" | "available">;
-type ManualSurvey = Household & { recordedAt: string };
+type ManualSurvey = Household & { recordedAt: string; document?: string };
 export type ImportedSurvey = Household & Pick<Survey, "date" | "document">;
 export type RecordedSurvey = Survey & { recordedAt: string };
 
@@ -28,7 +28,7 @@ function dashboardSurvey(survey: ImportedSurvey, surveyorDni: string, source: "f
   };
 }
 
-export function saveRecordedSurvey(dni: string, survey: Household) {
+export function saveRecordedSurvey(dni: string, survey: Household & Pick<Survey, "document">) {
   const key = `${manualPrefix}${dni}:${crypto.randomUUID()}`;
   localStorage.setItem(key, JSON.stringify({ ...survey, recordedAt: new Date().toISOString() }));
   window.dispatchEvent(new Event(changeEvent));
@@ -65,9 +65,9 @@ export function readRecordedSurveys(dni?: string): RecordedSurvey[] {
     if (dni && surveyorDni !== dni) return [];
     const record = JSON.parse(localStorage.getItem(key) ?? "null") as ManualSurvey | null;
     if (!record) return [];
-    const { recordedAt, ...survey } = record;
+    const { recordedAt, document, ...survey } = record;
     return [dashboardSurvey({
-      ...survey, date: surveyDateInLima(recordedAt), document: `REG-${id}`,
+      ...survey, date: surveyDateInLima(recordedAt), document: document ?? `REG-${id}`,
     }, surveyorDni, "formulario", recordedAt)];
   });
   const imported = Object.values(readImports()).filter((row) => !dni || row.surveyorDni === dni);

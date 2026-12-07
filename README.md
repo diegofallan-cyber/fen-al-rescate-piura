@@ -12,7 +12,7 @@ Dashboard de monitoreo del abastecimiento familiar ante El Niño costero. Usa Ne
 
 ## Evaluar el abastecimiento de una familia
 
-Desde el dashboard, abre **Evaluar abastecimiento**. Ingresa cualquier DNI de ocho dígitos con la contraseña de demostración `111111`. Selecciona la provincia y el distrito, marca los productos disponibles y pulsa **Registrar encuesta**. La aplicación abre **Mis encuestas** con el total del encuestador, el desglose por provincia y el resultado del último registro.
+Desde el dashboard, abre **Evaluar abastecimiento**. Ingresa cualquier DNI de ocho dígitos con la contraseña de demostración `111111`. En el formulario, escribe el DNI de ocho dígitos del encuestado, selecciona la provincia y el distrito, marca los productos disponibles y pulsa **Registrar encuesta**. La aplicación abre **Mis encuestas** con el total del encuestador, el desglose por provincia y el resultado del último registro.
 
 Los encuestadores simulados `00000001` a `00000008` tienen 100 encuestas cada uno. El CSV histórico incluye su identificador. Los registros nuevos se guardan por DNI en el navegador y se suman al historial de ese encuestador. Para las pruebas, usa DNI ficticios.
 

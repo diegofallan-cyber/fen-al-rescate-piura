@@ -6,9 +6,12 @@ import { ClipboardCheck, RotateCcw } from "lucide-react";
 import { PIURA } from "../data/piura";
 import { PRODUCTS } from "../lib/products";
 import { saveRecordedSurvey } from "../lib/survey-storage";
+import { validDni } from "../lib/surveyors";
 import { useSurveyor } from "./surveyor-session";
 
 export function AvailabilityForm() {
+  const [respondentDni, setRespondentDni] = useState("");
+  const [invalidDni, setInvalidDni] = useState(false);
   const [province, setProvince] = useState("");
   const [district, setDistrict] = useState("");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -30,10 +33,14 @@ export function AvailabilityForm() {
   function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!dni || !district || saving) return;
+    if (!validDni(respondentDni)) {
+      setInvalidDni(true);
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      saveRecordedSurvey(dni, { province, district, available: [...selected] });
+      saveRecordedSurvey(dni, { document: respondentDni, province, district, available: [...selected] });
       router.push("/evaluar/resumen");
     } catch {
       setError("No se pudo guardar la encuesta en este navegador. Vuelve a intentarlo.");
@@ -42,6 +49,8 @@ export function AvailabilityForm() {
   }
 
   function reset() {
+    setRespondentDni("");
+    setInvalidDni(false);
     setProvince("");
     setDistrict("");
     setSelected(new Set());
@@ -51,9 +60,23 @@ export function AvailabilityForm() {
   return (
       <form className="panel evaluation-form" onSubmit={register} onReset={reset}>
         <div className="panel-heading">
-          <div><h2>Ubicación de la familia</h2><p>Departamento de Piura</p></div>
+          <div><h2>Datos de la familia</h2><p>Departamento de Piura</p></div>
         </div>
         <div className="evaluation-fields">
+          <div className="filter-field">
+            <label htmlFor="respondent-dni">DNI del encuestado (8 dígitos)</label>
+            <input id="respondent-dni" type="text" inputMode="numeric" pattern="[0-9]{8}"
+              autoComplete="off" value={respondentDni} required
+              aria-invalid={invalidDni} aria-describedby={invalidDni ? "respondent-dni-error" : undefined}
+              onInvalid={() => setInvalidDni(true)}
+              onChange={(event) => {
+                setRespondentDni(event.target.value);
+                setInvalidDni(false);
+              }} />
+            {invalidDni && <p id="respondent-dni-error" role="alert" className="text-[#a93627]">
+              Ingresa exactamente ocho dígitos.
+            </p>}
+          </div>
           <div className="filter-field">
             <label htmlFor="evaluation-province">Provincia</label>
             <select id="evaluation-province" value={province} required onChange={(event) => {
